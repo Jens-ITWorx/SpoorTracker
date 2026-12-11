@@ -1,0 +1,154 @@
+services:
+  spoortracker:
+    # Production image: frontend, Nginx and backend in one non-root container.
+    build:
+      context: .
+      dockerfile: Dockerfile.unraid
+      args:
+        SPOORTRACK_RUNTIME_UID: "${SPOORTRACK_RUNTIME_UID:-10001}"
+        SPOORTRACK_RUNTIME_GID: "${SPOORTRACK_RUNTIME_GID:-10001}"
+        SOURCE_REVISION: "${SPOORTRACK_REVISION:-unknown}"
+        VITE_MAP_TILE_URL: "${VITE_MAP_TILE_URL:-}"
+        VITE_MAP_ATTRIBUTION_TEXT: "${VITE_MAP_ATTRIBUTION_TEXT:-}"
+        VITE_MAP_ATTRIBUTION_URL: "${VITE_MAP_ATTRIBUTION_URL:-}"
+    image: "${SPOORTRACK_IMAGE:-spoortracker:local}"
+    container_name: "${SPOORTRACK_CONTAINER_NAME:-spoortracker}"
+    init: true
+    # Same uid/gid as the image user `spoortracker`; it needs no capabilities.
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 2048m
+    memswap_limit: 2048m
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      net.unraid.docker.managed: "dockerman"
+      net.unraid.docker.icon: "/boot/config/plugins/dockerMan/images/spoortracker-icon.png"
+      net.unraid.docker.webui: "http://[IP]:[PORT:${SPOORTRACK_WEB_PORT:-1201}]/"
+      org.opencontainers.image.revision: "${SPOORTRACK_REVISION:-unknown}"
+      org.spoortracker.application: "spoortracker"
+      org.spoortracker.commit: "${SPOORTRACK_REVISION:-unknown}"
+    restart: unless-stopped
+    ports:
+      - "${SPOORTRACK_WEB_PORT:-1201}:8080"
+    volumes:
+      - "${SPOORTRACK_DATA_DIR_HOST:-./data}:/data"
+    # Secrets and settings come from the local .env (see .env.example).
+    env_file:
+      - .env
+    environment:
+      SPOORTRACK_DATA_DIR: /data
+      SPOORTRACK_VERSION: "${SPOORTRACK_VERSION:-4.0.0}"
+      SPOORTRACK_REVISION: "${SPOORTRACK_REVISION:-unknown}"
+      POLL_INTERVAL: "${POLL_INTERVAL:-60}"
+      ENABLE_RATE_LIMIT: "${ENABLE_RATE_LIMIT:-true}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:?Set ADMIN_USERNAME in your local .env}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in your local .env}"
+      ALLOW_INSECURE_NO_AUTH: "${ALLOW_INSECURE_NO_AUTH:-false}"
+      SECURE_COOKIES: "${SECURE_COOKIES:-false}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:1201,http://127.0.0.1:1201}"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET:?Set WEBHOOK_SECRET in your local .env}"
+      TENANT_ID: "${TENANT_ID:-}"
+      CLIENT_ID: "${CLIENT_ID:-}"
+      CLIENT_SECRET: "${CLIENT_SECRET:-}"
+      USER_EMAIL: "${USER_EMAIL:-}"
+      MAIL_IMPORT_USER_ID: "${MAIL_IMPORT_USER_ID:-}"
+      WEBHOOK_URL: "${WEBHOOK_URL:-http://127.0.0.1:8501/webhook/mail}"
+      AI_ANALYSIS_SECRET: "${AI_ANALYSIS_SECRET:?Set AI_ANALYSIS_SECRET in your local .env}"
+      AI_PROVIDER: "${AI_PROVIDER:-ollama}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen3.5:4b}"
+      GTFS_FEED_PATH: "${GTFS_FEED_PATH:-}"
+      GTFS_FEED_URL: "${GTFS_FEED_URL:-}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/health/ready >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  spoortracker-backend:
+    profiles: ["split"]
+    build:
+      context: ./spoortracker-backend
+      args:
+        SPOORTRACK_RUNTIME_UID: "${SPOORTRACK_RUNTIME_UID:-10001}"
+        SPOORTRACK_RUNTIME_GID: "${SPOORTRACK_RUNTIME_GID:-10001}"
+    container_name: spoortracker-backend
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    stop_grace_period: 30s
+    restart: unless-stopped
+    expose:
+      - "8501"
+    volumes:
+      - "${SPOORTRACK_DATA_DIR_HOST:-./data}:/data"
+    environment:
+      SPOORTRACK_DATA_DIR: /data
+      SPOORTRACK_VERSION: "${SPOORTRACK_VERSION:-4.0.0}"
+      SPOORTRACK_REVISION: "${SPOORTRACK_REVISION:-unknown}"
+      POLL_INTERVAL: "${POLL_INTERVAL:-60}"
+      ENABLE_RATE_LIMIT: "${ENABLE_RATE_LIMIT:-true}"
+      # Only the paired frontend proxy reaches this non-published service on
+      # the isolated Compose network, so forwarded client IPs are accepted.
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:?Set ADMIN_USERNAME in your local .env}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in your local .env}"
+      ALLOW_INSECURE_NO_AUTH: "${ALLOW_INSECURE_NO_AUTH:-false}"
+      SECURE_COOKIES: "${SECURE_COOKIES:-false}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:1201,http://127.0.0.1:1201,http://localhost:8080,http://127.0.0.1:8080,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET:?Set WEBHOOK_SECRET in your local .env}"
+      TENANT_ID: "${TENANT_ID:-}"
+      CLIENT_ID: "${CLIENT_ID:-}"
+      CLIENT_SECRET: "${CLIENT_SECRET:-}"
+      USER_EMAIL: "${USER_EMAIL:-}"
+      MAIL_IMPORT_USER_ID: "${MAIL_IMPORT_USER_ID:-}"
+      WEBHOOK_URL: "${WEBHOOK_URL:-http://127.0.0.1:8501/webhook/mail}"
+      AI_ANALYSIS_SECRET: "${AI_ANALYSIS_SECRET:?Set AI_ANALYSIS_SECRET in your local .env}"
+      AI_PROVIDER: "${AI_PROVIDER:-ollama}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen3.5:4b}"
+      GTFS_FEED_PATH: "${GTFS_FEED_PATH:-}"
+      GTFS_FEED_URL: "${GTFS_FEED_URL:-}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/health/ready"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  spoortracker-frontend:
+    profiles: ["split"]
+    build:
+      context: .
+      args:
+        VITE_MAP_TILE_URL: "${VITE_MAP_TILE_URL:-}"
+        VITE_MAP_ATTRIBUTION_TEXT: "${VITE_MAP_ATTRIBUTION_TEXT:-}"
+        VITE_MAP_ATTRIBUTION_URL: "${VITE_MAP_ATTRIBUTION_URL:-}"
+    container_name: spoortracker-frontend
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    stop_grace_period: 15s
+    restart: unless-stopped
+    ports:
+      - "1201:8080"
+    depends_on:
+      spoortracker-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/ready >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

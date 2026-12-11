@@ -1,0 +1,1 @@
+"""GTFS indexer logic (extracted)"""

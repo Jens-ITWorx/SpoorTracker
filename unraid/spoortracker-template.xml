@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>spoortracker</Name>
+  <Repository>spoortracker:unraid</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <Overview>SpoorTracker netwerkoverzicht met livekaart, vertrekbord, storingen, rapporten en GTFS-beheer. Deze DockerMan-template gebruikt de single-container image met frontend, Nginx reverse proxy en FastAPI-backend in een container.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:1201]/</WebUI>
+  <TemplateURL>/boot/config/plugins/dockerMan/templates-user/my-spoortracker.xml</TemplateURL>
+  <Icon>/boot/config/plugins/dockerMan/images/spoortracker-icon.png</Icon>
+  <ExtraParams>--label net.unraid.docker.managed=dockerman --label net.unraid.docker.icon=/boot/config/plugins/dockerMan/images/spoortracker-icon.png --label net.unraid.docker.webui=http://[IP]:[PORT:1201]/</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="WebUI" Target="8080" Default="1201" Mode="tcp" Description="SpoorTracker webinterface" Type="Port" Display="always" Required="true" Mask="false">1201</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/spoortracker/data" Mode="rw" Description="Voorbeeldpad voor persistente database, caches en runtime data; controleer dit voor jouw host" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/spoortracker/data</Config>
+  <Config Name="Admin username" Target="ADMIN_USERNAME" Default="admin" Mode="" Description="Beheerder loginnaam" Type="Variable" Display="always" Required="true" Mask="false">admin</Config>
+  <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Beheerder wachtwoord" Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Webhook secret" Target="WEBHOOK_SECRET" Default="" Mode="" Description="Secret voor webhook endpoints" Type="Variable" Display="advanced" Required="true" Mask="true"/>
+  <Config Name="AI analysis secret" Target="AI_ANALYSIS_SECRET" Default="" Mode="" Description="Secret voor AI-analyse endpoints" Type="Variable" Display="advanced" Required="true" Mask="true"/>
+  <Config Name="AI provider" Target="AI_PROVIDER" Default="ollama" Mode="" Description="AI-provider voor rapportconcepten" Type="Variable" Display="advanced" Required="false" Mask="false">ollama</Config>
+  <Config Name="Ollama URL" Target="OLLAMA_BASE_URL" Default="" Mode="" Description="Optioneel, expliciet configureerbaar Ollama API-adres vanaf de container" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Ollama model" Target="OLLAMA_MODEL" Default="qwen3.5:4b" Mode="" Description="Model voor AI-rapportconcepten" Type="Variable" Display="advanced" Required="false" Mask="false">qwen3.5:4b</Config>
+  <Config Name="Poll interval" Target="POLL_INTERVAL" Default="60" Mode="" Description="Polling interval in seconden" Type="Variable" Display="advanced" Required="false" Mask="false">60</Config>
+  <Config Name="Rate limiting" Target="ENABLE_RATE_LIMIT" Default="true" Mode="" Description="Beperk overmatige API-aanvragen" Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Secure cookies" Target="SECURE_COOKIES" Default="false" Mode="" Description="Gebruik secure cookies wanneer SpoorTracker achter HTTPS draait" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="CORS origins" Target="CORS_ORIGINS" Default="http://localhost:1201,http://127.0.0.1:1201" Mode="" Description="Toegestane frontend origins; voeg het eigen HTTPS-domein expliciet toe" Type="Variable" Display="advanced" Required="false" Mask="false">http://localhost:1201,http://127.0.0.1:1201</Config>
+</Container>

@@ -1,0 +1,2 @@
+# Eén bron: de backend-runtime-dependencies (gebruikt door managed-validation).
+-r spoortracker-backend/requirements.txt

@@ -1,0 +1,13 @@
+fastapi==0.134.0
+# Coupled FastAPI/Starlette upgrade (2026-08-16): fastapi==0.134.0 is the
+# smallest FastAPI release whose starlette constraint permits starlette>=1.3.1,
+# covering the tracked Starlette HIGH CVEs from the security remediation pass.
+starlette==1.3.1
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+python-multipart==0.0.31
+openpyxl==3.1.5
+reportlab==5.0.1
+pydantic==2.13.4
+email-validator==2.3.0
+tzdata==2026.3

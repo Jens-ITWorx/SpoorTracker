@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="SpoorTracker">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F172A"/>
+      <stop offset="0.55" stop-color="#1D4ED8"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
+  <path d="M40 23h48c8.8 0 16 7.2 16 16v39c0 7.4-5.1 13.8-12.2 15.5L104 109H89.5l-9.2-12H47.7l-9.2 12H24l12.2-15.5C29.1 91.8 24 85.4 24 78V39c0-8.8 7.2-16 16-16Z" fill="white" opacity="0.96"/>
+  <path d="M39 41c0-3.3 2.7-6 6-6h38c3.3 0 6 2.7 6 6v18H39V41Z" fill="#0F172A"/>
+  <path d="M45 66h38" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="47" cy="79" r="8" fill="#0F172A"/>
+  <circle cx="81" cy="79" r="8" fill="#0F172A"/>
+  <path d="M52 109h24" stroke="white" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+</svg>

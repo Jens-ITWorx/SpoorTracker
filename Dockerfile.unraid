@@ -1,0 +1,87 @@
+FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS frontend
+
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ARG VITE_MAP_TILE_URL
+ARG VITE_MAP_ATTRIBUTION_TEXT
+ARG VITE_MAP_ATTRIBUTION_URL
+ENV VITE_MAP_TILE_URL=${VITE_MAP_TILE_URL}
+ENV VITE_MAP_ATTRIBUTION_TEXT=${VITE_MAP_ATTRIBUTION_TEXT}
+ENV VITE_MAP_ATTRIBUTION_URL=${VITE_MAP_ATTRIBUTION_URL}
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack enable && corepack prepare pnpm@11.5.2 --activate && pnpm --version && pnpm install --frozen-lockfile
+
+COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json tailwind.config.ts postcss.config.js components.json ./
+COPY src ./src
+COPY public ./public
+RUN pnpm build
+
+FROM python:3.12.16-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS runtime
+
+ARG SPOORTRACK_RUNTIME_UID=10001
+ARG SPOORTRACK_RUNTIME_GID=10001
+
+WORKDIR /app
+
+RUN apk add --no-cache bash ca-certificates curl nginx tzdata \
+  && addgroup -g "$SPOORTRACK_RUNTIME_GID" spoortracker \
+  && adduser -D -H -h /app -s /bin/false -u "$SPOORTRACK_RUNTIME_UID" -G spoortracker spoortracker
+
+COPY spoortracker-backend/requirements.txt ./requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
+  && python -m pip install --no-cache-dir -r requirements.txt \
+  && python -m pip check \
+  && python -m pip uninstall --yes pip \
+  && rm -rf /usr/local/lib/python3.12/ensurepip
+
+# Refresh the stable Alpine packages for each source revision before copying
+# the application and configuration over the packaged nginx defaults.
+ARG SOURCE_REVISION=unknown
+RUN echo "Refreshing Alpine packages for ${SOURCE_REVISION}" \
+  && apk upgrade --no-cache
+
+COPY spoortracker-backend/app ./app
+COPY --from=frontend /app/.vite-build /usr/share/nginx/html
+COPY nginx.runtime.conf /etc/nginx/nginx.conf
+COPY nginx.single.conf /etc/nginx/spoortracker.conf
+COPY scripts/docker/start-single.sh /usr/local/bin/spoortracker-start
+
+RUN mkdir -p /data /var/lib/nginx \
+  && chmod +x /usr/local/bin/spoortracker-start \
+  && chown -R spoortracker:spoortracker /data /var/lib/nginx
+
+ENV SPOORTRACK_DATA_DIR=/data
+# SQLite 'localtime' (uurgroeperingen in stats) en naïeve datetime's volgen TZ;
+# zonder deze regel rekende de container in UTC.
+ENV TZ=Europe/Brussels
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV HOME=/tmp
+ENV ENABLE_RATE_LIMIT=true
+ENV PORT=8080
+ENV BACKEND_PORT=8501
+
+USER spoortracker
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -f http://127.0.0.1:8080/health/ready || exit 1
+
+# Provenance last, so a new commit does not invalidate the dependency layers.
+# The deployer checks these labels against the commit it is deploying.
+ARG SOURCE_REVISION=unknown
+ARG SOURCE_REPOSITORY=jens/spoortrack
+ARG SOURCE_TREE=unknown
+ARG BUILD_ID=development
+ARG BUILD_DATE=1970-01-01T00:00:00Z
+LABEL org.opencontainers.image.revision="${SOURCE_REVISION}" \
+      org.opencontainers.image.source="${SOURCE_REPOSITORY}" \
+      org.opencontainers.image.source-tree="${SOURCE_TREE}" \
+      org.opencontainers.image.version="${BUILD_ID}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.spoortracker.application="spoortracker"
+
+CMD ["spoortracker-start"]

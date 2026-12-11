@@ -1,0 +1,47 @@
+*
+!.dockerignore
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!index.html
+!vite.config.ts
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!tailwind.config.ts
+!postcss.config.js
+!components.json
+!src/
+!src/**
+!public/
+!public/**
+!nginx.conf
+!spoortracker-backend/
+spoortracker-backend/*
+!spoortracker-backend/requirements.txt
+!spoortracker-backend/app/
+!spoortracker-backend/app/**
+!nginx.single.conf
+!nginx.runtime.conf
+!scripts/
+scripts/*
+!scripts/docker/
+scripts/docker/*
+!scripts/docker/start-single.sh
+
+# The allowlisted source trees may contain ignored output after local release
+# checks. Never send tests, bytecode, credentials, databases or logs into a
+# production build context.
+spoortracker-backend/app/tests/
+spoortracker-backend/app/tests/**
+**/__pycache__/
+**/__pycache__/**
+**/*.py[cod]
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.db.*
+**/*.sqlite
+**/*.sqlite3
+**/*.log
